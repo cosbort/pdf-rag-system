@@ -1,167 +1,182 @@
 # PDF RAG System
 
-Sistema avanzato di Retrieval Augmented Generation per l'analisi di documenti PDF.
+Un progetto end-to-end di **Retrieval-Augmented Generation (RAG)** per interrogare documenti PDF con un approccio orientato a **prodotto, qualità ingegneristica e misurabilità**.
 
-## Descrizione
+> Obiettivo: mostrare come progettare e consegnare una feature AI “production-minded”, non solo un prototipo.
 
-Questo sistema utilizza tecniche di RAG (Retrieval Augmented Generation) per analizzare documenti PDF e rispondere a domande basate sul loro contenuto. Combina modelli di linguaggio di grandi dimensioni con tecniche di recupero di informazioni per fornire risposte precise e contestuali.
+---
 
-## Caratteristiche
+## Perché questo progetto è rilevante per Bending Spoons
 
-- **Caricamento e analisi di documenti PDF**
-- **Indicizzazione vettoriale con FAISS**
-- **Interfaccia grafica con Streamlit**
-- **Risposte contestuali basate sui documenti**
-- **Cache per migliorare i tempi di risposta**
-- **Tecniche avanzate di retrieval (multi-query)**
-- **Valutazione delle prestazioni**
+Questo repository riflette competenze allineate a contesti ad alta ownership:
 
-## Installazione
+- **Impatto utente**: interfaccia Streamlit pronta all’uso per caricare PDF, fare domande, iterare rapidamente.
+- **Qualità delle risposte**: pipeline RAG con chunking configurabile, retrieval vettoriale e multi-query retrieval.
+- **Efficienza operativa**: supporto cache per ridurre latenza/costo su query ripetute.
+- **Pensiero sperimentale**: modulo di evaluation per confrontare configurazioni e migliorare il sistema in modo data-driven.
+- **Architettura modulare**: componenti separati (loader, vector store, generator, retrieval avanzato, valutazione, UI/CLI).
 
-1. Clona il repository:
-   ```
-   git clone https://github.com/cosbort/pdf-rag-system.git
-   cd pdf-rag-system
-   ```
+---
 
-2. Installa le dipendenze:
-   ```
-   # Usando pip
-   pip install -r requirements.txt
-   
-   # Oppure usando Poetry (consigliato)
-   poetry install
-   ```
+## Demo veloce (2 minuti)
 
-3. Configura la tua chiave API OpenAI:
-   ```
-   # Crea un file .env nella directory principale
-   echo "OPENAI_API_KEY=your_api_key_here" > .env
-   ```
+1. Installa dipendenze.
+2. Configura `OPENAI_API_KEY`.
+3. Avvia Streamlit.
+4. Carica 1–2 PDF e fai domande in linguaggio naturale.
 
-4. Crea le cartelle necessarie:
-   ```
-   # Crea le cartelle per i documenti e il database vettoriale
-   mkdir documents
-   mkdir vector_db
-   ```
+```bash
+# 1) installazione
+pip install -r requirements.txt
+
+# 2) variabile ambiente
+echo "OPENAI_API_KEY=your_api_key_here" > .env
+
+# 3) avvio UI
+streamlit run streamlit_app/app.py
+```
+
+---
+
+## Funzionalità principali
+
+- Upload e parsing di documenti PDF
+- Chunking configurabile (`chunk_size`, `chunk_overlap`)
+- Indicizzazione vettoriale con **FAISS** o **Chroma**
+- Query answering contestuale via LLM
+- **Advanced retrieval (multi-query)**
+- **Cache layer** per performance e cost optimization
+- Interfaccia **CLI** per automazione e scripting
+- Modulo di **evaluation** per analisi prestazioni
+
+---
+
+## Stack tecnico
+
+- **Python 3.12**
+- **LangChain ecosystem** (`langchain`, `langchain-openai`, `langchain-community`)
+- **FAISS** / **Chroma**
+- **Streamlit** per UI
+- **PyPDF** per ingestion
+- **Poetry** o `requirements.txt` per dependency management
+
+---
+
+## Setup completo
+
+### 1) Clona repository
+
+```bash
+git clone https://github.com/cosbort/pdf-rag-system.git
+cd pdf-rag-system
+```
+
+### 2) Installa dipendenze
+
+```bash
+# Opzione A: pip
+pip install -r requirements.txt
+
+# Opzione B: Poetry
+poetry install
+```
+
+### 3) Configura environment
+
+```bash
+echo "OPENAI_API_KEY=your_api_key_here" > .env
+mkdir -p documents vector_db
+```
+
+---
 
 ## Utilizzo
 
-### Interfaccia Grafica Streamlit
+### A) Interfaccia Streamlit
 
-Per avviare l'interfaccia grafica Streamlit:
-
-```
-# Usando Python direttamente
+```bash
+# Python
 python run_streamlit_app.py
-```
 
-oppure:
-
-```
-# Usando Python direttamente
+# oppure
 streamlit run streamlit_app/app.py
 
-# Usando Poetry (consigliato)
+# oppure con Poetry
 poetry run streamlit run streamlit_app/app.py
 ```
 
-L'interfaccia Streamlit ti permetterà di:
-- Caricare documenti PDF tramite l'interfaccia web
-- Indicizzare i documenti con parametri personalizzabili
-- Fare domande sui tuoi documenti
-- Visualizzare le risposte con i documenti di riferimento
-- Esportare la cronologia delle chat
+Con la UI puoi:
+- caricare PDF,
+- creare/aggiornare indice,
+- fare domande sui documenti,
+- visualizzare fonti recuperate,
+- esportare la cronologia chat.
 
-### Interfaccia a Riga di Comando
+### B) CLI: indicizzazione
 
-#### Indicizzazione dei documenti
-
-Per indicizzare i tuoi documenti PDF:
-
-```
-# Usando Python direttamente
-python cli.py index --pdf_dir "C:\Documenti\Manuali" --index_type faiss
-
-# Usando Poetry (consigliato)
-poetry run python cli.py index --pdf_dir "C:\Documenti\Manuali" --index_type faiss
+```bash
+python cli.py index --pdf_dir "./documents" --index_type faiss
 ```
 
-Opzioni:
-- `--pdf_dir`: Directory contenente i documenti PDF
-- `--index_type`: Tipo di indice vettoriale (`faiss` o `chroma`, default: `faiss`)
-- `--persist_dir`: Directory dove salvare l'indice (default: `./vector_db`)
-- `--chunk_size`: Dimensione dei chunk in caratteri (default: 1000)
-- `--chunk_overlap`: Sovrapposizione dei chunk in caratteri (default: 200)
+Opzioni principali:
+- `--pdf_dir`: cartella PDF
+- `--index_type`: `faiss` o `chroma`
+- `--persist_dir`: cartella indice (default `./vector_db`)
+- `--chunk_size`: dimensione chunk
+- `--chunk_overlap`: overlap chunk
 
-#### Modalità Interattiva
+### C) CLI: sessione interattiva
 
-Per avviare la modalità interattiva:
-
-```
-# Usando Python direttamente
-python cli.py interactive --index_type faiss --persist_dir "./vector_db"
-
-# Usando Poetry (consigliato)
-poetry run python cli.py interactive --index_type faiss --persist_dir "./vector_db"
+```bash
+python cli.py interactive --index_type faiss --persist_dir "./vector_db" --k 4 --use_cache --use_multi_query
 ```
 
-Opzioni:
-- `--index_type`: Tipo di indice vettoriale (`faiss` o `chroma`, default: `faiss`)
-- `--persist_dir`: Directory da cui caricare l'indice (default: `./vector_db`)
-- `--k`: Numero di documenti da recuperare (default: 4)
-- `--use_cache`: Utilizza la cache per le query
-- `--use_multi_query`: Utilizza la tecnica multi-query per migliorare i risultati
-- `--show_docs`: Mostra i documenti recuperati
+### D) CLI: cache
 
-### Gestione della Cache
-
-Per gestire la cache:
-
-```
-# Usando Python direttamente
+```bash
 python cli.py cache --stats
 python cli.py cache --clear
-
-# Usando Poetry (consigliato)
-poetry run python cli.py cache --stats
-poetry run python cli.py cache --clear
 ```
 
-Opzioni:
-- `--stats`: Mostra statistiche sulla cache
-- `--clear`: Cancella la cache
+---
 
-## Struttura del Progetto
+## Struttura del codice
 
-- `main.py`: Script principale per l'utilizzo rapido del sistema
-- `cli.py`: Interfaccia a riga di comando avanzata
-- `pdf_loader.py`: Modulo per il caricamento e l'elaborazione dei documenti PDF
-- `vector_store.py`: Modulo per la gestione del database vettoriale
-- `rag_generator.py`: Modulo per la generazione di risposte
-- `evaluation.py`: Modulo per la valutazione delle prestazioni
-- `advanced_retrieval.py`: Modulo per tecniche avanzate di retrieval
-- `cache_manager.py`: Modulo per la gestione della cache
-- `streamlit_app/`: Directory contenente l'interfaccia grafica Streamlit
-  - `app.py`: File principale dell'applicazione Streamlit
-  - `sidebar.py`: Componente per la gestione dei documenti e delle impostazioni
-  - `chat_interface.py`: Componente per l'interazione con l'utente
-  - `utils.py`: Funzioni di utilità per l'applicazione Streamlit
+- `pdf_loader.py` → ingestion e preprocessing PDF
+- `vector_store.py` → creazione e persistenza indice vettoriale
+- `rag_generator.py` → orchestrazione retrieval + generation
+- `advanced_retrieval.py` → tecniche avanzate (multi-query)
+- `cache_manager.py` → cache query/risposte
+- `evaluation.py` → valutazione qualità/performance
+- `cli.py` → automazione da terminale
+- `streamlit_app/` → applicazione UI
 
-## Consigli per le Prestazioni
+---
 
-- Utilizza `faiss` per velocità e `chroma` per persistenza
-- Abilita la cache per migliorare i tempi di risposta per domande ripetute
-- Utilizza la tecnica multi-query per domande complesse
-- Sperimenta con diverse dimensioni di chunk e sovrapposizione per ottimizzare i risultati
-- Per documenti molto grandi, considera di aumentare il valore di `k` per recuperare più contesto
+## Trade-off progettuali (engineering mindset)
+
+- **Semplicità vs accuratezza**: default orientati a time-to-value rapido, con parametri tunabili per use case complessi.
+- **Latenza vs qualità**: multi-query migliora recall ma può aumentare costo/tempo.
+- **Produttività vs robustezza**: Streamlit accelera iterazione prodotto; CLI abilita reproducibility e batch workflows.
+
+---
+
+## Possibili estensioni
+
+- Test automatici end-to-end su dataset di benchmark
+- Observability (latency, token usage, retrieval hit-rate)
+- Guardrail e citation quality checks
+- Dockerizzazione + deploy cloud
+- Supporto multi-tenant e policy di sicurezza per documenti sensibili
+
+---
 
 ## Requisiti
 
-- Python 3.8+
-- OpenAI API Key
-- Dipendenze gestite tramite Poetry o elencate in `requirements.txt`
+- Python `~3.12.3`
+- OpenAI API key
+
+---
 
 ## Licenza
 
