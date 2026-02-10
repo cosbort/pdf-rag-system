@@ -6,9 +6,9 @@ Un progetto end-to-end di **Retrieval-Augmented Generation (RAG)** per interroga
 
 ---
 
-## Perché questo progetto è rilevante per Bending Spoons
+## Perché questo progetto è rilevante in un processo di selezione tecnico
 
-Questo repository riflette competenze allineate a contesti ad alta ownership:
+Questo repository riflette competenze utili in contesti ad alta ownership e forte attenzione all’impatto:
 
 - **Impatto utente**: interfaccia Streamlit pronta all’uso per caricare PDF, fare domande, iterare rapidamente.
 - **Qualità delle risposte**: pipeline RAG con chunking configurabile, retrieval vettoriale e multi-query retrieval.
