@@ -1,183 +1,222 @@
 # PDF RAG System
 
-Un progetto end-to-end di **Retrieval-Augmented Generation (RAG)** per interrogare documenti PDF con un approccio orientato a **prodotto, qualità ingegneristica e misurabilità**.
+**Production-minded Retrieval-Augmented Generation pipeline for PDF documents.**
 
-> Obiettivo: mostrare come progettare e consegnare una feature AI “production-minded”, non solo un prototipo.
+Built to demonstrate how an AI feature should be designed, shipped, and measured — not just prototyped.
 
----
-
-## Perché questo progetto è rilevante in un processo di selezione tecnico
-
-Questo repository riflette competenze utili in contesti ad alta ownership e forte attenzione all’impatto:
-
-- **Impatto utente**: interfaccia Streamlit pronta all’uso per caricare PDF, fare domande, iterare rapidamente.
-- **Qualità delle risposte**: pipeline RAG con chunking configurabile, retrieval vettoriale e multi-query retrieval.
-- **Efficienza operativa**: supporto cache per ridurre latenza/costo su query ripetute.
-- **Pensiero sperimentale**: modulo di evaluation per confrontare configurazioni e migliorare il sistema in modo data-driven.
-- **Architettura modulare**: componenti separati (loader, vector store, generator, retrieval avanzato, valutazione, UI/CLI).
-
----
-
-## Demo veloce (2 minuti)
-
-1. Installa dipendenze.
-2. Configura `OPENAI_API_KEY`.
-3. Avvia Streamlit.
-4. Carica 1–2 PDF e fai domande in linguaggio naturale.
-
-```bash
-# 1) installazione
-pip install -r requirements.txt
-
-# 2) variabile ambiente
-echo "OPENAI_API_KEY=your_api_key_here" > .env
-
-# 3) avvio UI
-streamlit run streamlit_app/app.py
+```
+PDF Upload → Chunking → Vector Indexing → Multi-Query Retrieval → LLM Generation → Evaluation
 ```
 
 ---
 
-## Funzionalità principali
+## Why This Project Exists
 
-- Upload e parsing di documenti PDF
-- Chunking configurabile (`chunk_size`, `chunk_overlap`)
-- Indicizzazione vettoriale con **FAISS** o **Chroma**
-- Query answering contestuale via LLM
-- **Advanced retrieval (multi-query)**
-- **Cache layer** per performance e cost optimization
-- Interfaccia **CLI** per automazione e scripting
-- Modulo di **evaluation** per analisi prestazioni
+Most RAG demos stop at "it works on my laptop." This one doesn't.
 
----
+This system is designed with the same principles I'd apply to a real product feature: **measurable quality**, **operational efficiency**, and **clear trade-off reasoning**. Every architectural choice has a "why" — documented below.
 
-## Stack tecnico
-
-- **Python 3.12**
-- **LangChain ecosystem** (`langchain`, `langchain-openai`, `langchain-community`)
-- **FAISS** / **Chroma**
-- **Streamlit** per UI
-- **PyPDF** per ingestion
-- **Poetry** o `requirements.txt` per dependency management
+| Principle | How it's applied |
+|---|---|
+| **Ship fast, measure everything** | Streamlit UI for rapid iteration + evaluation module for data-driven tuning |
+| **Own the full stack** | From PDF parsing to vector indexing to LLM orchestration to caching to UI |
+| **Optimize what matters** | Cache layer cuts repeated-query cost to zero; multi-query retrieval improves recall when accuracy matters more than latency |
+| **Keep it simple until it shouldn't be** | Sensible defaults that work out of the box, configurable knobs for complex use cases |
 
 ---
 
-## Setup completo
+## Architecture
 
-### 1) Clona repository
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      User Interfaces                        │
+│              Streamlit Web UI  ·  CLI                        │
+└──────────────────────┬──────────────────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────────────────┐
+│                   RAG Generator                              │
+│         Query → Retrieve → Augment → Generate                │
+│                                                              │
+│  ┌──────────────┐  ┌────────────────┐  ┌─────────────────┐  │
+│  │ Cache Layer   │  │ Multi-Query    │  │ LLM Generation  │  │
+│  │ (MD5 hashing, │  │ Retrieval      │  │ (GPT-4o /       │  │
+│  │  7-day TTL)   │  │ (query         │  │  GPT-3.5-turbo) │  │
+│  │               │  │  expansion)    │  │                 │  │
+│  └──────────────┘  └───────┬────────┘  └─────────────────┘  │
+└─────────────────────────────┼────────────────────────────────┘
+                              │
+┌─────────────────────────────▼────────────────────────────────┐
+│                    Vector Store                               │
+│            FAISS (default)  ·  Chroma                         │
+│         Embeddings: OpenAI text-embedding-3-small             │
+└─────────────────────────────┬────────────────────────────────┘
+                              │
+┌─────────────────────────────▼────────────────────────────────┐
+│                  Document Processing                          │
+│     PDF Loader → Recursive Text Splitter → Chunks             │
+│         (configurable chunk_size + overlap)                    │
+└──────────────────────────────────────────────────────────────┘
+
+                    ┌─────────────────┐
+                    │   Evaluation    │
+                    │   Module        │
+                    │  (accuracy,     │
+                    │   completeness, │
+                    │   conciseness,  │
+                    │   citations)    │
+                    └─────────────────┘
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technology | Rationale |
+|---|---|---|
+| **Orchestration** | LangChain | Declarative pipelines, composable retrievers, production-ready abstractions |
+| **Vector Search** | FAISS / Chroma | FAISS for speed on single-node; Chroma as alternative with metadata filtering |
+| **Embeddings** | OpenAI `text-embedding-3-small` | Best cost/quality ratio for document retrieval |
+| **LLM** | GPT-4o / GPT-3.5-turbo | Configurable model selection based on quality vs. cost needs |
+| **PDF Parsing** | PyPDF | Reliable extraction, no external dependencies |
+| **Web UI** | Streamlit | Fastest path to interactive product demo |
+| **Language** | Python 3.12 | Type hints, performance improvements, modern syntax |
+
+---
+
+## Key Engineering Decisions
+
+### 1. Multi-Query Retrieval
+
+**Problem:** Single-query retrieval misses relevant chunks when the user's phrasing doesn't match the document's language.
+
+**Solution:** Generate N alternative query formulations via LLM, retrieve for each, merge results. Improves recall at the cost of additional LLM calls.
+
+**Trade-off:** Higher latency and API cost vs. significantly better answer quality. Enabled via flag (`--use_multi_query`) so the user controls the trade-off.
+
+### 2. Caching Strategy
+
+**Problem:** Repeated queries to the same document set waste API calls and add latency.
+
+**Solution:** MD5-based query hashing with JSON file persistence and 7-day TTL. Cache hit returns instantly with zero API cost.
+
+**Trade-off:** Stale answers if documents change. Acceptable for most use cases; cache can be invalidated manually via CLI.
+
+### 3. Evaluation-Driven Development
+
+**Problem:** "It seems to work" is not a quality standard.
+
+**Solution:** Built-in evaluation module scoring answers on 4 axes: **accuracy**, **completeness**, **conciseness**, and **citation quality**. Enables data-driven comparison of configurations (chunk sizes, retrieval strategies, models).
+
+### 4. Dual Interface (UI + CLI)
+
+**Problem:** Different users need different workflows — exploration vs. automation.
+
+**Solution:** Streamlit for interactive exploration and demos; CLI for scripting, batch processing, and CI integration. Both share the same core pipeline.
+
+---
+
+## Quick Start
 
 ```bash
+# Clone
 git clone https://github.com/cosbort/pdf-rag-system.git
 cd pdf-rag-system
+
+# Install dependencies
+pip install -r requirements.txt     # or: poetry install
+
+# Configure API key
+echo "OPENAI_API_KEY=your_key" > .env
+
+# Launch web UI
+streamlit run streamlit_app/app.py
 ```
 
-### 2) Installa dipendenze
-
-```bash
-# Opzione A: pip
-pip install -r requirements.txt
-
-# Opzione B: Poetry
-poetry install
-```
-
-### 3) Configura environment
-
-```bash
-echo "OPENAI_API_KEY=your_api_key_here" > .env
-mkdir -p documents vector_db
-```
+Upload a PDF, ask a question, get an answer with source citations.
 
 ---
 
-## Utilizzo
+## Usage
 
-### A) Interfaccia Streamlit
+### Web UI (Streamlit)
 
 ```bash
-# Python
-python run_streamlit_app.py
-
-# oppure
 streamlit run streamlit_app/app.py
-
-# oppure con Poetry
-poetry run streamlit run streamlit_app/app.py
 ```
 
-Con la UI puoi:
-- caricare PDF,
-- creare/aggiornare indice,
-- fare domande sui documenti,
-- visualizzare fonti recuperate,
-- esportare la cronologia chat.
+Features:
+- Drag & drop PDF upload
+- Interactive chat with source attribution
+- Configurable chunking, retrieval depth, and model selection
+- Chat history export
 
-### B) CLI: indicizzazione
+### CLI — Index Documents
 
 ```bash
 python cli.py index --pdf_dir "./documents" --index_type faiss
 ```
 
-Opzioni principali:
-- `--pdf_dir`: cartella PDF
-- `--index_type`: `faiss` o `chroma`
-- `--persist_dir`: cartella indice (default `./vector_db`)
-- `--chunk_size`: dimensione chunk
-- `--chunk_overlap`: overlap chunk
+Options: `--chunk_size`, `--chunk_overlap`, `--persist_dir`, `--index_type [faiss|chroma]`
 
-### C) CLI: sessione interattiva
+### CLI — Interactive Query Session
 
 ```bash
-python cli.py interactive --index_type faiss --persist_dir "./vector_db" --k 4 --use_cache --use_multi_query
+python cli.py interactive --index_type faiss --k 4 --use_cache --use_multi_query
 ```
 
-### D) CLI: cache
+### CLI — Cache Management
 
 ```bash
-python cli.py cache --stats
-python cli.py cache --clear
+python cli.py cache --stats    # View cache hit rate and size
+python cli.py cache --clear    # Invalidate all cached responses
 ```
 
 ---
 
-## Struttura del codice
+## Project Structure
 
-- `pdf_loader.py` → ingestion e preprocessing PDF
-- `vector_store.py` → creazione e persistenza indice vettoriale
-- `rag_generator.py` → orchestrazione retrieval + generation
-- `advanced_retrieval.py` → tecniche avanzate (multi-query)
-- `cache_manager.py` → cache query/risposte
-- `evaluation.py` → valutazione qualità/performance
-- `cli.py` → automazione da terminale
-- `streamlit_app/` → applicazione UI
+```
+pdf-rag-system/
+├── pdf_loader.py           # PDF ingestion and text splitting
+├── vector_store.py         # FAISS/Chroma index creation and persistence
+├── rag_generator.py        # Core RAG pipeline (retrieve → augment → generate)
+├── advanced_retrieval.py   # Multi-query retrieval and query expansion
+├── cache_manager.py        # Query/response cache with TTL
+├── evaluation.py           # Answer quality scoring (4-axis evaluation)
+├── cli.py                  # CLI interface with subcommands
+├── streamlit_app/
+│   ├── app.py              # Main Streamlit application
+│   ├── chat_interface.py   # Chat UI component
+│   ├── sidebar.py          # Document management sidebar
+│   └── utils.py            # Shared utilities
+├── requirements.txt
+├── pyproject.toml          # Poetry config (Python 3.12)
+└── README.md
+```
 
----
-
-## Trade-off progettuali (engineering mindset)
-
-- **Semplicità vs accuratezza**: default orientati a time-to-value rapido, con parametri tunabili per use case complessi.
-- **Latenza vs qualità**: multi-query migliora recall ma può aumentare costo/tempo.
-- **Produttività vs robustezza**: Streamlit accelera iterazione prodotto; CLI abilita reproducibility e batch workflows.
-
----
-
-## Possibili estensioni
-
-- Test automatici end-to-end su dataset di benchmark
-- Observability (latency, token usage, retrieval hit-rate)
-- Guardrail e citation quality checks
-- Dockerizzazione + deploy cloud
-- Supporto multi-tenant e policy di sicurezza per documenti sensibili
+~1,900 lines of Python. No dead code. Every module has a clear responsibility.
 
 ---
 
-## Requisiti
+## What I'd Build Next
 
-- Python `~3.12.3`
+With more time and a production context, the natural next steps would be:
+
+- **Observability** — Latency tracking, token usage monitoring, retrieval hit-rate dashboards
+- **Automated test suite** — Unit tests for each module + integration tests on benchmark datasets
+- **Guardrails** — Hallucination detection, citation verification, content safety filters
+- **Containerization** — Dockerfile + docker-compose for one-command deployment
+- **Multi-tenancy** — Document isolation, access control, per-user index partitioning
+
+These aren't afterthoughts — the modular architecture was designed to support them.
+
+---
+
+## Requirements
+
+- Python 3.12+
 - OpenAI API key
 
----
-
-## Licenza
+## License
 
 MIT
