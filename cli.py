@@ -270,7 +270,7 @@ def query_system(args):
         query_transformer = QueryTransformer()
         multi_query_retriever = MultiQueryRetriever(base_retriever, query_transformer)
         retriever = multi_query_retriever
-        retrieved_docs = multi_query_retriever.get_relevant_documents(question)
+        retrieved_docs = multi_query_retriever.invoke(question)
     else:
         retriever = base_retriever
         retrieved_docs = base_retriever.get_relevant_documents(question)
@@ -418,7 +418,7 @@ def interactive_mode(args):
             # Utilizza il retriever multi-query se richiesto
             if args.use_multi_query:
                 print("Generazione di query multiple...")
-                retrieved_docs = multi_query_retriever.get_relevant_documents(question)
+                retrieved_docs = multi_query_retriever.invoke(question)
             else:
                 retrieved_docs = base_retriever.get_relevant_documents(question)
             

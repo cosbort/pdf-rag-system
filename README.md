@@ -6,18 +6,6 @@ Un progetto end-to-end di **Retrieval-Augmented Generation (RAG)** per interroga
 
 ---
 
-## Perché questo progetto è rilevante in un processo di selezione tecnico
-
-Questo repository riflette competenze utili in contesti ad alta ownership e forte attenzione all’impatto:
-
-- **Impatto utente**: interfaccia Streamlit pronta all’uso per caricare PDF, fare domande, iterare rapidamente.
-- **Qualità delle risposte**: pipeline RAG con chunking configurabile, retrieval vettoriale e multi-query retrieval.
-- **Efficienza operativa**: supporto cache per ridurre latenza/costo su query ripetute.
-- **Pensiero sperimentale**: modulo di evaluation per confrontare configurazioni e migliorare il sistema in modo data-driven.
-- **Architettura modulare**: componenti separati (loader, vector store, generator, retrieval avanzato, valutazione, UI/CLI).
-
----
-
 ## Demo veloce (2 minuti)
 
 1. Installa dipendenze.

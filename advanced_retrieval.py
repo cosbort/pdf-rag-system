@@ -192,10 +192,16 @@ class EnsembleRetriever(BaseRetriever):
         return result_docs
 
 
-class MultiQueryRetriever:
+class MultiQueryRetriever(BaseRetriever):
     """
-    Classe per il recupero di documenti utilizzando query multiple.
+    Retriever che recupera documenti utilizzando query multiple.
+    
+    Estende BaseRetriever, quindi si può comporre con l'operatore | nella catena RAG.
     """
+    
+    # BaseRetriever è un modello Pydantic: gli attributi vanno dichiarati qui
+    base_retriever: BaseRetriever
+    query_transformer: QueryTransformer
     
     def __init__(self, 
                 base_retriever: BaseRetriever,
@@ -207,15 +213,20 @@ class MultiQueryRetriever:
             base_retriever: Retriever di base da utilizzare
             query_transformer: Trasformatore di query
         """
-        self.base_retriever = base_retriever
-        self.query_transformer = query_transformer
+        super().__init__(
+            base_retriever=base_retriever,
+            query_transformer=query_transformer
+        )
     
-    def get_relevant_documents(self, query: str) -> List[Document]:
+    def _get_relevant_documents(
+        self, query: str, *, run_manager: CallbackManagerForRetrieverRun
+    ) -> List[Document]:
         """
         Recupera documenti pertinenti utilizzando query multiple.
         
         Args:
             query: Query originale
+            run_manager: Manager per i callback
             
         Returns:
             Lista di documenti pertinenti
@@ -228,7 +239,9 @@ class MultiQueryRetriever:
         
         # Recupera documenti per ciascuna query
         for q in queries:
-            docs = self.base_retriever.get_relevant_documents(q)
+            docs = self.base_retriever.invoke(
+                q, config={"callbacks": run_manager.get_child()}
+            )
             
             for doc in docs:
                 # Crea una chiave unica per il documento
