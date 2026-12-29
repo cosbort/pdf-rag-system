@@ -273,7 +273,7 @@ def query_system(args):
         retrieved_docs = multi_query_retriever.invoke(question)
     else:
         retriever = base_retriever
-        retrieved_docs = base_retriever.get_relevant_documents(question)
+        retrieved_docs = base_retriever.invoke(question)
     
     # Inizializza il generatore RAG
     rag_generator = RAGGenerator()
@@ -420,7 +420,7 @@ def interactive_mode(args):
                 print("Generazione di query multiple...")
                 retrieved_docs = multi_query_retriever.invoke(question)
             else:
-                retrieved_docs = base_retriever.get_relevant_documents(question)
+                retrieved_docs = base_retriever.invoke(question)
             
             # Genera la risposta
             start_time = time.time()

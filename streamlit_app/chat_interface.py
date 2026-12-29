@@ -72,7 +72,7 @@ def process_query(question):
                 retrieved_docs = multi_query_retriever.invoke(question)
             else:
                 retriever = base_retriever
-                retrieved_docs = base_retriever.get_relevant_documents(question)
+                retrieved_docs = base_retriever.invoke(question)
             
             # Inizializza il generatore RAG
             rag_generator = RAGGenerator(llm_model=st.session_state.model)
