@@ -81,7 +81,7 @@ def main():
     
     # Recupera documenti pertinenti
     print("\nRecupero dei documenti pertinenti...")
-    retrieved_docs = multi_query_retriever.get_relevant_documents(question)
+    retrieved_docs = multi_query_retriever.invoke(question)
     print(f"Recuperati {len(retrieved_docs)} documenti pertinenti")
     
     # Genera la risposta
