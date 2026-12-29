@@ -128,6 +128,10 @@ class EnsembleRetriever(BaseRetriever):
     Retriever che combina i risultati di più retriever.
     """
     
+    # BaseRetriever è un modello Pydantic: gli attributi vanno dichiarati qui
+    retrievers: List[BaseRetriever]
+    weights: List[float]
+    
     def __init__(self, 
                 retrievers: List[BaseRetriever],
                 weights: Optional[List[float]] = None):
@@ -138,16 +142,13 @@ class EnsembleRetriever(BaseRetriever):
             retrievers: Lista di retriever da combinare
             weights: Pesi da assegnare a ciascun retriever (opzionale)
         """
-        super().__init__()
-        self.retrievers = retrievers
-        
         # Se i pesi non sono specificati, assegna pesi uguali
         if weights is None:
-            self.weights = [1.0] * len(retrievers)
-        else:
-            if len(weights) != len(retrievers):
-                raise ValueError("Il numero di pesi deve essere uguale al numero di retriever")
-            self.weights = weights
+            weights = [1.0] * len(retrievers)
+        elif len(weights) != len(retrievers):
+            raise ValueError("Il numero di pesi deve essere uguale al numero di retriever")
+        
+        super().__init__(retrievers=retrievers, weights=weights)
     
     def _get_relevant_documents(
         self, query: str, *, run_manager: CallbackManagerForRetrieverRun
@@ -167,7 +168,9 @@ class EnsembleRetriever(BaseRetriever):
         
         # Recupera documenti da ciascun retriever
         for i, retriever in enumerate(self.retrievers):
-            docs = retriever.get_relevant_documents(query, callbacks=run_manager.get_child())
+            docs = retriever.invoke(
+                query, config={"callbacks": run_manager.get_child()}
+            )
             weight = self.weights[i]
             
             for doc in docs:
