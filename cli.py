@@ -418,13 +418,14 @@ def interactive_mode(args):
             # Utilizza il retriever multi-query se richiesto
             if args.use_multi_query:
                 print("Generazione di query multiple...")
-                retrieved_docs = multi_query_retriever.invoke(question)
+                retriever = multi_query_retriever
             else:
-                retrieved_docs = base_retriever.invoke(question)
+                retriever = base_retriever
+            retrieved_docs = retriever.invoke(question)
             
             # Genera la risposta
             start_time = time.time()
-            answer = rag_generator.answer_question(base_retriever, question)
+            answer = rag_generator.answer_question(retriever, question)
             end_time = time.time()
             
             print("\nRisposta:")
